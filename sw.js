@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cybertopup-lao-v2';
+const CACHE_NAME = 'cybertopup-lao-v3';
 const ASSETS_TO_CACHE = [
   './',
   './admin.html',
