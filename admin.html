@@ -161,7 +161,8 @@
       const pendingTopups = state.topupRequests.filter(t => t.status === 'pending').length;
       const pendingAgents = state.users.filter(u => u.agentStatus === 'pending' && u.role !== 'agent').length;
       const totalRevenue = state.orders.filter(o => o.status === 'completed').reduce((s, o) => s + o.pricePaid, 0);
-
+      const outOfStockItems = state.products.filter(p => p.type === 'app' && p.stock.length === 0);
+      const lowStockItems = state.products.filter(p => p.type === 'app' && p.stock.length > 0 && p.stock.length <= 2);
       root.innerHTML = `
         <header class="sticky top-0 z-40 glass border-b border-white/10">
           <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
@@ -180,6 +181,34 @@
         </header>
 
         <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+        ${outOfStockItems.length > 0 ? `
+            <div class="mb-6 rounded-2xl bg-rose-500/15 border border-rose-500/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-pulse">
+              <div class="flex items-start gap-3">
+                <span class="text-2xl">🚨</span>
+                <div>
+                  <div class="font-extrabold text-rose-300 text-sm">
+                    ແຈ້ງເຕືອນດ່ວນ: ມີສິນຄ້າໝົດສະຕ໋ອກ ${outOfStockItems.length} ລາຍການ!
+                  </div>
+                  <div class="text-xs text-rose-200/90 mt-0.5">
+                    ລາຍການທີ່ໝົດ: <strong>${outOfStockItems.map(p => p.name).join(', ')}</strong>
+                  </div>
+                </div>
+              </div>
+              <button onclick="adminSubTab='products'; renderAdmin()"
+                class="shrink-0 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-lg">
+                + ໄປເຕີມສະຕ໋ອກດຽວນີ້
+              </button>
+            </div>
+          ` : ''}
+          ${lowStockItems.length > 0 ? `
+            <div class="mb-6 rounded-2xl bg-amber-500/15 border border-amber-500/40 p-3.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 text-xs text-amber-200">
+                <span class="text-lg">⚠️</span>
+                <span><strong>ສະຕ໋ອກໃກ້ໝົດ:</strong> ${lowStockItems.map(p => `${p.name} (ເຫຼືອ ${p.stock.length})`).join(', ')}</span>
+              </div>
+              <button onclick="adminSubTab='products'; renderAdmin()" class="text-xs font-bold text-amber-300 underline shrink-0">ເຕີມສະຕ໋ອກ</button>
+            </div>
+          ` : ''}
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <div class="glass rounded-2xl p-4 border-l-4 border-emerald-500">
               <div class="text-xs text-slate-400">ຍອດຂາຍສຳເລັດ</div>
@@ -202,7 +231,7 @@
           <div class="flex items-center gap-2 overflow-x-auto pb-2 mb-6 border-b border-white/10">
             ${renderTab('orders', '🎮 ອໍເດີ້ເຕີມເກມ', pendingOrders)}
             ${renderTab('topups', '💰 ອະນຸມັດເຕີມເຄຣດິດ', pendingTopups)}
-            ${renderTab('products', '📦 ສິນຄ້າ & ເຕີມສະຕ໋ອກ', 0)}
+            ${renderTab('products', '📦 ສິນຄ້າ & ເຕີມສະຕ໋ອກ', outOfStockItems.length)}
             ${renderTab('agents', '👑 ອະນຸມັດຕົວແທນ VIP', pendingAgents)}
             ${renderTab('users', '👥 ສະມາຊິກ & ເຕີມເຄຣດິດເອງ', 0)}
             ${renderTab('settings', '⚙️ ອັບໂຫຼດ QR Code & ຕັ້ງຄ່າ', 0)}
