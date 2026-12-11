@@ -70,7 +70,104 @@
         { id: 'TOP-501', userId: 'u_customer', userName: 'ທ້າວ ສົມຊາຍ', amount: 100000, bank: 'BCEL One', refCode: 'BCEL-992817', status: 'pending', createdAt: '2026-12-11 14:05' }
       ]
     };
+// --- ລະບົບສຽງປຸ່ມ (Web Audio API) & ເພງພື້ນຫຼັງ ---
+    let soundEnabled = localStorage.getItem('cybertopup_sound_on') !== 'false';
+    let bgmPlaying = false;
+    let audioCtx = null;
 
+    // ປ່ຽນລິ້ງເພງ .mp3 ຂອງເຈົ້າໃສ່ບ່ອນນີ້ (ເຊັ່ນ './bgm.mp3' ຫຼື URL .mp3)
+    const bgmAudio = new Audio('https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3');
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0.25;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    // type: 'click' | 'success' | 'error'
+    function playUiSound(type = 'click') {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === 'success') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(990, now + 0.14);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } else if (type === 'error') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.18);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      } else {
+        // ສຽງກົດປຸ່ມແບບຄລິກເບົາໆ
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.06);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      }
+    }
+
+    function toggleSoundEffect() {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem('cybertopup_sound_on', String(soundEnabled));
+      if (soundEnabled) playUiSound('click');
+      updateAudioButtonsUI();
+    }
+
+    function toggleMusic() {
+      getAudioCtx();
+      if (!bgmPlaying) {
+        bgmAudio.play().then(() => {
+          bgmPlaying = true;
+          updateAudioButtonsUI();
+        }).catch(() => {
+          Swal.fire({ icon: 'info', title: 'ກະລຸນາກົດອີກຄັ້ງເພື່ອເປີດສຽງເພງ', timer: 1300, showConfirmButton: false });
+        });
+      } else {
+        bgmAudio.pause();
+        bgmPlaying = false;
+        updateAudioButtonsUI();
+      }
+    }
+
+    function updateAudioButtonsUI() {
+      const sBtn = document.getElementById('btn-toggle-sfx');
+      const mBtn = document.getElementById('btn-toggle-bgm');
+      if (sBtn) sBtn.textContent = soundEnabled ? '🔊 ສຽງປຸ່ມ: ເປີດ' : '🔇 ສຽງປຸ່ມ: ປິດ';
+      if (mBtn) mBtn.textContent = bgmPlaying ? '🎵 ເພງ: ຫຼິ້ນຢູ່' : '🎶 ເພງ: ປິດ';
+    }
+
+    // ໃຫ້ທຸກປຸ່ມ (<button>) ມີສຽງກົດອັດຕະໂນມັດ
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (btn && !btn.disabled) {
+        playUiSound('click');
+      }
+    });
     let state = loadState();
     let adminSubTab = 'orders';
 
