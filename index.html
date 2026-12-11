@@ -318,15 +318,26 @@
                   <div>
                     ${isAgent ? `<div class="text-xs text-slate-400 line-through">${formatLAK(p.retailPrice)}</div><div class="text-lg font-extrabold text-amber-400">${formatLAK(price)}</div>` : `<div class="text-lg font-extrabold text-white">${formatLAK(price)}</div><div class="text-[11px] text-amber-300/80">ລາຄາຕົວແທນ: ${formatLAK(p.agentPrice)}</div>`}
                   </div>
-                  <button onclick="openBuyModal('${p.id}')" ${out?'disabled':''} class="px-4 py-2 rounded-xl text-xs font-bold ${out?'bg-slate-700 text-slate-400':'bg-indigo-600 hover:bg-indigo-500 text-white'}">${out?'ສິນຄ້າໝົດ':'ສັ່ງຊື້ເລີຍ'}</button>
-                </div>
+               <button onclick="${out ? `notifyOutOfStock('${p.name}')` : `openPurchaseModal('${p.id}')`}"
+              class="px-4 py-2 rounded-xl text-xs font-bold ${out ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}">
+            ${out ? '🚫 ສິນຄ້າໝົດສະຕ໋ອກ' : 'ສັ່ງຊື້ເລີຍ'}
+          </button>    
+            </div>
               </div>
             `;
           }).join('')}
         </div>
       `;
     }
-
+     function notifyOutOfStock(productName) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'ຂໍອະໄພ! ເຄື່ອງໃນສະຕ໋ອກໝົດ',
+        html: `ສິນຄ້າ <strong>${productName}</strong> ໝົດສະຕ໋ອກຊົ່ວຄາວ<br/><span class="text-xs text-slate-300">ແອັດມິນກຳລັງເຕີມສະຕ໋ອກໃໝ່ ກະລຸນາລອງໃໝ່ພາຍຫຼັງ</span>`,
+        confirmButtonText: 'ຮັບຊາບ',
+        confirmButtonColor: '#e11d48'
+      });
+    }
     function openBuyModal(pid) {
       const user = getCurrentUser();
       if (!user) return openAuthModal('login');
